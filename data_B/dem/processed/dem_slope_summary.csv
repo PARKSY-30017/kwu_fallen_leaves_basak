@@ -1,0 +1,22 @@
+﻿mountain_id,mountain_name,mean_slope_deg_90m,max_slope_deg_90m,analyzed_route_length_m_approx,slope_valid_sample_count,valid_dem_length_est_m,nodata_dem_length_est_m,outside_extent_m,slope_method,status
+M001,개운산,,,0.0,0,0.0,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,no source trails
+M002,관악산,14.0667,35.3591,70625.105,17701,70625.105,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M004,까치산,,,0.0,0,0.0,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,no source trails
+M005,낙산,,,0.0,0,0.0,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,no source trails
+M006,남산,,,0.0,0,0.0,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,no source trails
+M007,대모산,14.7114,30.0478,22888.034,5255,22888.034,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M008,배봉산,5.6966,8.7261,939.238,247,939.238,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M009,봉산,11.6478,25.1162,21122.866,5407,21122.866,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M010,봉제산,9.0409,16.8262,4010.213,1760,4010.213,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M011,북악산,8.717,14.3947,355.977,96,355.977,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M012,북한산,12.8253,25.6207,22052.635,5636,22052.635,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M013,불암산,15.3487,29.9785,7013.333,2502,7013.333,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M014,수락산,14.972,33.7663,23544.062,8289,23544.062,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M015,안산,14.8309,27.6751,31544.556,8237,31544.556,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M016,영축산,,,0.0,0,0.0,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,no source trails
+M017,용마산,16.5286,31.9716,26346.566,7230,26346.566,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M018,우면산,14.0803,24.3,4056.094,1094,4056.094,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M019,인능산,9.1881,13.9948,769.77,168,769.77,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M020,인왕산,16.5988,31.2497,11806.247,5313,11806.247,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M021,청계산,15.588,21.333,2371.247,630,2371.247,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only
+M022,초안산,5.7968,13.5075,1828.207,462,1828.207,0.0,0.0,GDAL gdaldem Horn 3x3; degrees; z-factor 1; bilinear not used; nearest cell sample <=45m,calculated; 90m generalized terrain only

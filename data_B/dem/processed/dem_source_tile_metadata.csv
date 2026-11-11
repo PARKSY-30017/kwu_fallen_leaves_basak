@@ -1,0 +1,5 @@
+﻿tile_id,path,columns,rows,pixel_x_m,pixel_y_m,epsg,band_type,nodata,band_unit_type,xmin_epsg5179,ymin_epsg5179,xmax_epsg5179,ymax_epsg5179
+37608,C:\Users\lucyp\Downloads\(B080)공개DEM_37608_img_2025\37608\37608.img,253,316,90.0,-90.0,5179,Float32,-9999.0,,933570.0,1944000.0,956340.0,1972440.0
+37612,C:\Users\lucyp\Downloads\(B080)공개DEM_37612_img_2025\37612\37612.img,254,316,90.0,-90.0,5179,Float32,-9999.0,,933390.0,1916280.0,956250.0,1944720.0
+37705,C:\Users\lucyp\Downloads\(B080)공개DEM_37705_img_2025\37705\37705.img,252,315,90.0,-90.0,5179,Float32,-9999.0,,955710.0,1943910.0,978390.0,1972260.0
+37709,C:\Users\lucyp\Downloads\(B080)공개DEM_37709_img_2025\37709\37709.img,253,315,90.0,-90.0,5179,Float32,-9999.0,,955530.0,1916190.0,978300.0,1944540.0
