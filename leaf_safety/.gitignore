@@ -1,0 +1,23 @@
+# ⚠ API 키: 절대 올리지 않기
+keys/
+*key*.txt
+.env
+
+# 원본·큰 지도 파일 (팀 드라이브로 공유)
+data/raw/
+data/master/*.gpkg
+data/master/*.geojson
+data/master/*.shp
+
+# 수집 기록·로그
+data/log/
+*.log
+
+# 엑셀 보기용 복사본 (csv가 원본)
+*.xlsx
+
+# 파이썬·맥 부산물
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store

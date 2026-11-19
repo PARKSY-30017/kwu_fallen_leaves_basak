@@ -1,0 +1,11 @@
+pandas>=2.0
+numpy
+matplotlib
+openpyxl
+requests
+beautifulsoup4
+geopandas>=1.0
+shapely>=2.0
+streamlit==1.57.0   # 1.58 이상은 지도 면·선이 안 그려짐 (deck.gl 9.3 문제)
+pydeck
+rasterio            # v3: DEM 읽기 (s1_terrain.py)
