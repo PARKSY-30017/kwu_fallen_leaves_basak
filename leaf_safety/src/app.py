@@ -6,7 +6,8 @@ app.py | [6단계] Streamlit 웹 화면
 
 화면 구성
   ① 왼쪽 메뉴: 자치구 · 산(전체 또는 산 하나) · 날짜
-  ② 카드: 미끄러움 / 산불(낙엽 반영) / 낙엽 축적 / 최근 강수·습도 / 공식 산불예보(참고)  + 내일·모레 예상
+  ② 위험 눈금 막대: 미끄러움 · 산불(낙엽 반영)  + 낙엽 축적 / 강수 / 공식 산불예보 / 내일·모레 예상
+     (색·글꼴·막대 모양은 theme.py, 왼쪽 메뉴 '발표 모드'를 켜면 글자가 커지고 기본 메뉴가 숨겨짐)
   ③ 추이 그래프 · 21개 산 비교 표
   ④ 지도: 산 색 = 위험 단계, 숲 종류(침엽·활엽·혼효), 등산로(이름·활엽수림 구간 빨강)
   ⑤ 데이터 출처와 한계
@@ -19,14 +20,16 @@ import importlib
 import config
 importlib.reload(config)          # config.py 를 고친 뒤 앱을 껐다 켜지 않아도 새 설정을 읽게
 from config import (PROCESSED, MASTER, SEOUL_PIECES_V1, FOREST_PIECES_FILE, TRAILS_FILE, TRAILS_BROADLEAF_FILE, ENCODING,
-                    SLIP_RAIN_MIN_HOURS)
+                    SLIP_RAIN_MIN_HOURS, SLIP_BANDS, FIRE_BANDS)
+import theme
+importlib.reload(theme)
 
 st.set_page_config(page_title="낙엽길 안전예보", page_icon="🍂", layout="wide")
 # 등급 → 아이콘, 지도 색 (R, G, B, 투명도). 산불은 공식 등급 이름, 미끄러움은 낮음/보통/높음/매우높음
 LEVEL_ICON = {"낮음": "🟢", "보통": "🟡", "다소높음": "🟡", "높음": "🟠", "매우높음": "🔴", "자료없음": "⚪"}
-LEVEL_COLOR = {"낮음": [46, 160, 67, 170], "보통": [240, 190, 0, 190], "다소높음": [240, 190, 0, 190],
-               "높음": [245, 120, 30, 200], "매우높음": [200, 30, 30, 210]}
-NO_DATA_COLOR = [150, 150, 150, 120]
+LEVEL_COLOR = {k: list(v) + [200] for k, v in theme.RISK_RGB.items()}   # 막대·지도 같은 색
+NO_DATA_COLOR = list(theme.NO_DATA_RGB) + [120]
+SLIP_SCALE, FIRE_SCALE = theme.bands_from_config(SLIP_BANDS), theme.bands_from_config(FIRE_BANDS)
 LEAF_ICON = {"높음": "🍂🍂", "보통": "🍂", "낮음": "🍃", "축적 기간 아님": "—", "자료없음": "⚪"}
 
 
@@ -175,7 +178,11 @@ def load(version):
 df = load(file_version(DAILY_PATH))
 
 # ── ① 왼쪽 메뉴 ─────────────────────────────────────────────
-st.sidebar.header("🍂 낙엽길 안전예보")
+st.markdown(theme.CSS, unsafe_allow_html=True)
+st.sidebar.header("낙엽길 안전예보")
+present = st.sidebar.toggle("발표 모드", value=True, help="글자를 키우고 Streamlit 기본 메뉴를 숨깁니다")
+if present:
+    st.markdown(theme.PRESENT_CSS, unsafe_allow_html=True)
 gu = st.sidebar.selectbox("자치구", ["전체"] + sorted(df["fire_area"].dropna().unique()))
 names = df if gu == "전체" else df[df["fire_area"] == gu]
 ALL = "전체"
@@ -191,105 +198,95 @@ today = mdf[mdf["date"] == day]                  # 그날 고른 범위(전체 �
 row = today.iloc[0]                              # 산 하나를 골랐을 때 그 산의 한 줄
 
 
-def count_text(levels, order):
-    """등급별 산 수: '🔴 매우높음 1 · 🟠 높음 3 …' (0개인 등급은 뺌)."""
-    vc = levels.value_counts()
-    return " · ".join(f"{LEVEL_ICON.get(k, '')}{k} {vc[k]}" for k in order if vc.get(k, 0))
-
-
-def top_text(col, level_col):
-    """가장 높은 산 이름과 값."""
-    t = today.dropna(subset=[col]).sort_values(col, ascending=False)
-    return f"가장 높은 산: {t.iloc[0]['mountain_name']} {t.iloc[0][col]:.0f}" if len(t) else "자료 없음"
-
-
-if is_all:
-    # ── ①-2 전체 보기: 산들을 한눈에 ─────────────────────────────
-    area = "서울·경기 21개 산" if gu == "전체" else f"{gu} {today['mountain_id'].nunique()}개 산"
-    st.title(f"전체 · {day}")
-    st.caption(f"{area} 요약 · 산을 고르면 그 산의 자세한 값과 추이가 보입니다")
-    slip_order = ["매우높음", "높음", "보통", "낮음"]
-    fire_order = ["매우높음", "높음", "다소높음", "낮음"]
-    n = len(today)
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric(f"미끄러움 높음 이상 ({n}개 산 중)", f"{today['slip_level'].isin(['높음', '매우높음']).sum()}개",
-              count_text(today["slip_level"], slip_order), delta_color="off")
-    c2.metric(f"산불 높음 이상 ({n}개 산 중)", f"{today['ffdri_level'].isin(['높음', '매우높음']).sum()}개",
-              count_text(today["ffdri_level"], fire_order), delta_color="off")
-    c3.metric(f"낙엽 축적 높음 ({n}개 산 중)", f"{(today['leaf_level'] == '높음').sum()}개",
-              f"축적 기간인 산 {(today['leaf_weight'] > 0).sum()}개", delta_color="off")
-    c4.metric("48시간 강수 (산 평균)", f"{today['rain_48h'].mean():.1f} mm",
-              f"최대 {today['rain_48h'].max():.1f}mm · 습도 {today['hum_mean'].mean():.0f}%", delta_color="off")
-    official = today["fire_grade_max"].dropna()
-    worst = max(official, key=lambda g: fire_order[::-1].index(g) if g in fire_order else -1) if len(official) else "자료없음"
-    c5.metric("공식 산불예보 최고 (참고)", f"{LEVEL_ICON.get(worst, '⚪')} {worst}",
-              count_text(official, fire_order) if len(official) else "11/11부터 수집", delta_color="off")
-    st.caption(f"미끄러움 {top_text('slip_index', 'slip_level')} · 산불 {top_text('ffdri', 'ffdri_level')}")
-else:
-    st.title(f"{name} · {day}")
-    st.caption(f"기상: {row['weather_source']}  |  임상도: {row.get('ratio_source', row['forest_version'])}  |  "
-               f"단풍 절정일: {row['peak_date']} ({row['peak_source']})")
-    st.caption(f"🥾 평균 경사 {num(row.get('slope_mean_deg'), '.0f', '°')} ({row.get('slope_source', '-')}, DEM {num(row.get('dem_res_m'), '.0f', 'm')})"
-               + (f" · 등산로 {row['trail_length_m'] / 1000:.1f}km" if pd.notna(row.get("trail_length_m")) else " · 등산로 자료 없음"))
-
-    # ── ② 카드 5개 ─────────────────────────────────────────────
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("미끄러움", f"{LEVEL_ICON.get(row['slip_level'], '')} {row['slip_level']}",
-              f"지수 {num(row['slip_index'], '.0f')} / 100" + (f" · {row['slip_note']}" if isinstance(row.get("slip_note"), str) and row["slip_note"] else ""),
-              delta_color="off")
-    c2.metric("산불 (낙엽 반영)", f"{LEVEL_ICON.get(row['ffdri_level'], '')} {row['ffdri_level']}",
-              f"지수 {num(row['ffdri'], '.0f')} / 100 (낙엽 전 {num(row['ffdri_base'], '.0f')})", delta_color="off")
-    c3.metric("낙엽 축적", f"{LEAF_ICON.get(row['leaf_level'], '')} {row['leaf_level']}",
-              f"낙엽활엽수림 {row['deciduous_ratio'] * 100:.0f}% · {row['peak_phase']}", delta_color="off")
-    rain_hours = row.get("rain_48h_hours")
-    rain_known = pd.notna(rain_hours) and rain_hours >= SLIP_RAIN_MIN_HOURS
-    since = row.get("hours_since_rain")
-    c4.metric("최근 48시간 강수", f"{row['rain_48h']:.1f} mm" if rain_known else "미확인",
-              (f"비 그친 지 {since:.0f}시간 · " if pd.notna(since) else "") + f"습도 {num(row.get('hum_mean'), '.0f', '%')}",
-              delta_color="off")
-
-
 def fire_text(r):
     """공식 산불위험예보 한 줄: 서울 자치구 값, 경기까지 걸친 산은 경기 쪽 값도 함께."""
     if pd.isna(r.get("fire_grade_max")) and pd.isna(r.get("fire_grade")):
         return "자료없음"
     text = f"서울 {r['fire_area']} {r['fire_grade']}"
     if pd.notna(r.get("fire_grade_gg")):
-        text += f" · 경기 {str(r['fire_area_gg']).split(',')[0]} 등 {r['fire_grade_gg']}"
+        text += f", 경기 {str(r['fire_area_gg']).split(',')[0]} 등 {r['fire_grade_gg']}"
     return text
 
 
-if not is_all:
+def high_note(level_col, levels):
+    """높음 이상인 산 이름들 (지수 높은 순). 없으면 가장 높은 산 하나."""
+    col = "slip_index" if level_col == "slip_level" else "ffdri"
+    ranked = today.dropna(subset=[col]).sort_values(col, ascending=False)
+    hit = ranked[ranked[level_col].isin(levels)]["mountain_name"].tolist()
+    if hit:
+        return f"높음 이상 {len(hit)}개 산: <b>{theme.esc(', '.join(hit))}</b>"
+    if len(ranked):
+        top = ranked.iloc[0]
+        return f"높음 이상인 산 없음. 가장 높은 산은 <b>{theme.esc(top['mountain_name'])} {top[col]:.0f}점</b>"
+    return "자료 없음"
+
+
+fire_order = ["매우높음", "높음", "다소높음", "낮음"]
+if is_all:
+    # ── ② 전체 보기: 산마다 눈금 막대 위 점 하나 ─────────────────────
+    area = "서울·경기 21개 산" if gu == "전체" else f"{gu} {today['mountain_id'].nunique()}개 산"
+    st.markdown(theme.head(area, day, "산을 고르면 그 산의 자세한 값과 추이가 보입니다"), unsafe_allow_html=True)
+    dots = lambda v, lv: list(zip(today["mountain_name"], today[v], today[lv]))
+    g1, g2 = st.columns(2, gap="large")
+    g1.markdown(theme.gauge_many("미끄러움", dots("slip_index", "slip_level"), SLIP_SCALE,
+                                 high_note("slip_level", ["높음", "매우높음"])),
+                unsafe_allow_html=True)
+    g2.markdown(theme.gauge_many("산불 (낙엽 반영)", dots("ffdri", "ffdri_level"), FIRE_SCALE,
+                                 high_note("ffdri_level", ["높음", "매우높음"])),
+                unsafe_allow_html=True)
+    official = today["fire_grade_max"].dropna()
+    worst = max(official, key=lambda g: fire_order[::-1].index(g) if g in fire_order else -1) if len(official) else "자료없음"
+    st.markdown(theme.facts([
+        ("낙엽 축적 높음", f"<span class='num'>{(today['leaf_level'] == '높음').sum()}</span>개 산",
+         f"축적 기간인 산 {(today['leaf_weight'] > 0).sum()}개"),
+        ("48시간 강수 (산 평균)", f"<span class='num'>{today['rain_48h'].mean():.1f}</span> mm",
+         f"최대 {today['rain_48h'].max():.1f}mm, 평균 습도 {today['hum_mean'].mean():.0f}%"),
+        ("공식 산불예보 최고 (참고)", theme.level_word(worst), "국립산림과학원 시군구 예보"),
+    ]), unsafe_allow_html=True)
+else:
+    # ── ② 산 하나: 큰 숫자 + 눈금 막대 ─────────────────────────────
+    slope = num(row.get("slope_mean_deg"), ".0f", "°")
+    trail = f"등산로 {row['trail_length_m'] / 1000:.1f}km" if pd.notna(row.get("trail_length_m")) else "등산로 자료 없음"
+    st.markdown(theme.head(name, day, f"{row['fire_area']}, 평균 경사 {slope}, {trail}, 단풍 절정 {row['peak_date']}"),
+                unsafe_allow_html=True)
+    rain_hours = row.get("rain_48h_hours")
+    rain_known = pd.notna(rain_hours) and rain_hours >= SLIP_RAIN_MIN_HOURS
+    since = row.get("hours_since_rain")
+    slip_note = (f"48시간 강수 {row['rain_48h']:.1f}mm" if rain_known else "48시간 강수 미확인") \
+        + (f", 비 그친 지 {since:.0f}시간" if pd.notna(since) else "") + f", 습도 {num(row.get('hum_mean'), '.0f', '%')}"
+    g1, g2 = st.columns(2, gap="large")
+    g1.markdown(theme.gauge("미끄러움", row["slip_index"], row["slip_level"], SLIP_SCALE, slip_note),
+                unsafe_allow_html=True)
+    g2.markdown(theme.gauge("산불 (낙엽 반영)", row["ffdri"], row["ffdri_level"], FIRE_SCALE,
+                            f"낙엽 항을 빼면 {num(row['ffdri_base'], '.0f')}점 (공식 산식 그대로)"),
+                unsafe_allow_html=True)
     fire_official = row["fire_grade_max"] if pd.notna(row.get("fire_grade_max")) else "자료없음"
-    c5.metric("공식 산불위험예보 (참고)", f"{LEVEL_ICON.get(fire_official, '⚪')} {fire_official}",
-              fire_text(row) if fire_official != "자료없음" else "11/11부터 수집", delta_color="off")
+    st.markdown(theme.facts([
+        ("낙엽 축적", theme.esc(row["leaf_level"]), f"낙엽활엽수림 {row['deciduous_ratio'] * 100:.0f}%, {row['peak_phase']}"),
+        ("공식 산불위험예보 (참고)", theme.level_word(fire_official),
+         fire_text(row) if fire_official != "자료없음" else "11/11부터 수집"),
+        ("자료", theme.esc(row["weather_source"]), f"임상도 {row.get('ratio_source', row['forest_version'])}"),
+    ]), unsafe_allow_html=True)
 
 # ── ②-2 내일·모레 예상 ─────────────────────────────────
 fcast = load_forecast(file_version(FORECAST_PATH))
 if fcast is not None and "slip_index" in fcast.columns:
-    if is_all:
-        f = fcast[fcast["mountain_id"].isin(today["mountain_id"])]
-        if len(f):
-            st.subheader("내일·모레 예상")
-            days_f = sorted(f["date"].unique())
-            cols = st.columns(len(days_f))
-            for col, d in zip(cols, days_f):
-                g = f[f["date"] == d]
-                col.metric(d, f"미끄러움 높음 이상 {g['slip_level'].isin(['높음', '매우높음']).sum()}개 산",
-                           f"산불 높음 이상 {g['ffdri_level'].isin(['높음', '매우높음']).sum()}개 · 최대 강수확률 {num(g['pop_max'].max(), '.0f', '%')}",
-                           delta_color="off")
-            st.caption(f"기상청 단기예보({f['base'].iloc[0]} 발표)로 계산한 예상입니다.")
-    else:
-        f = fcast[fcast["mountain_id"] == row["mountain_id"]].sort_values("date")
-        if len(f):
-            st.subheader("내일·모레 예상")
-            cols = st.columns(len(f))
-            for col, (_, r) in zip(cols, f.iterrows()):
-                col.metric(f"{r['date']}", f"미끄러움 {LEVEL_ICON.get(r['slip_level'], '')} {r['slip_level']}",
-                           f"산불 {r['ffdri_level']} {num(r['ffdri'], '.0f')} · 강수확률 {num(r['pop_max'], '.0f', '%')}",
-                           delta_color="off")
-            st.caption(f"기상청 단기예보({f['base'].iloc[0]} 발표)를 넣어 오늘과 같은 방법으로 계산한 예상입니다. "
-                       "강수에는 예보 강수가 섞여 있습니다.")
+    f = fcast[fcast["mountain_id"].isin(today["mountain_id"])].sort_values("date")
+    if len(f):
+        st.subheader("내일·모레 예상")
+        cells = []
+        for d, g in f.groupby("date"):
+            if is_all:
+                cells.append((d, f"미끄러움 높음 이상 <span class='num'>{g['slip_level'].isin(['높음', '매우높음']).sum()}</span>개 산",
+                              f"산불 높음 이상 {g['ffdri_level'].isin(['높음', '매우높음']).sum()}개, "
+                              f"최대 강수확률 {num(g['pop_max'].max(), '.0f', '%')}"))
+            else:
+                r = g.iloc[0]
+                cells.append((d, f"미끄러움 {theme.level_word(r['slip_level'])}, 산불 {theme.level_word(r['ffdri_level'])}",
+                              f"미끄러움 {num(r['slip_index'], '.0f')}, 산불 {num(r['ffdri'], '.0f')}, "
+                              f"강수확률 {num(r['pop_max'], '.0f', '%')}"))
+        st.markdown(theme.facts(cells), unsafe_allow_html=True)
+        st.caption(f"기상청 단기예보({f['base'].iloc[0]} 발표)를 넣어 오늘과 같은 방법으로 계산한 예상입니다.")
 
 # ── ④ 추이 그래프 · 비교 · 지도 ────────────────────────────────
 trend_df = mdf.groupby("date")[["ffdri", "ffdri_base", "fire_index_max", "slip_index", "rain_48h"]].mean() \
@@ -299,11 +296,11 @@ with left:
     st.subheader("산불위험지수 추이" + (" (산 평균)" if is_all else ""))
     trend = trend_df[["ffdri", "ffdri_base", "fire_index_max"]].rename(columns={
         "ffdri": "우리 (낙엽 반영)", "ffdri_base": "우리 (낙엽 전)", "fire_index_max": "공식 예보"})
-    st.line_chart(trend)
+    st.line_chart(trend, color=[theme.LEAF, theme.BARK, "#4F7A99"])
 with right:
     st.subheader("미끄러움 지수 · 48시간 강수" + (" (산 평균)" if is_all else ""))
     st.line_chart(trend_df[["slip_index", "rain_48h"]].rename(columns={
-        "slip_index": "미끄러움 지수", "rain_48h": "48시간 강수(mm)"}))
+        "slip_index": "미끄러움 지수", "rain_48h": "48시간 강수(mm)"}), color=[theme.INK, "#6E93B5"])
 
 st.subheader(f"{day} 전체 {df['mountain_id'].nunique()}개 산 비교")
 today_all = df[df["date"] == day][["mountain_name", "slip_index", "slip_level", "ffdri", "ffdri_level", "leaf_level",
@@ -312,7 +309,12 @@ st.dataframe(today_all.sort_values("slip_index", ascending=False).rename(columns
     "mountain_name": "산", "slip_index": "미끄러움 지수", "slip_level": "미끄러움", "ffdri": "산불지수(낙엽 반영)",
     "ffdri_level": "산불", "leaf_level": "낙엽 축적", "rain_48h": "48시간 강수(mm)", "slope_mean_deg": "평균 경사(°)",
     "conifer_ratio": "침엽수림 비율", "fire_grade_max": "공식 산불예보(참고)"}),
-    hide_index=True, width="stretch")
+    hide_index=True, width="stretch",
+    column_config={"침엽수림 비율": st.column_config.NumberColumn(format="percent"),
+                   "미끄러움 지수": st.column_config.NumberColumn(format="%.0f"),
+                   "산불지수(낙엽 반영)": st.column_config.NumberColumn(format="%.0f"),
+                   "48시간 강수(mm)": st.column_config.NumberColumn(format="%.1f"),
+                   "평균 경사(°)": st.column_config.NumberColumn(format="%.0f")})
 
 st.subheader(f"{day} 산별 위험 지도")
 color_by = st.radio("지도 색", ["미끄러움", "산불"], horizontal=True)

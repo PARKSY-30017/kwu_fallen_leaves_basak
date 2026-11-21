@@ -41,6 +41,7 @@
 leaf_safety/
 ├── README.md            ← 지금 이 파일
 ├── requirements.txt     ← 설치할 패키지 (streamlit은 1.57.0 고정)
+├── .streamlit/config.toml ← 앱 기본 색
 ├── src/                 ← 파이썬 코드
 │   ├── config.py          경로·대상 산·API·점수 기준값을 한 곳에 모음 (숫자 바꿀 땐 여기만)
 │   ├── utils.py           공통 함수 (저장+검산, 한글 폰트, 격자 변환)
@@ -55,12 +56,15 @@ leaf_safety/
 │   ├── s5_check_fire.py   검증: 공식 산불예보 재현도·비 온 날·혼효림 민감도
 │   ├── s5_check_boundary.py 검증: 산 경계 vs 자연공원 용도지구
 │   ├── s5_rescue_collect.py / s5_check_rescue.py  검증: 산악사고 구조 기록
-│   └── app.py             Streamlit 앱
+│   ├── s5_check_weights.py 검증: 팀 가중치를 바꾸면 등급이 얼마나 바뀌나 (민감도)
+│   ├── app.py             Streamlit 앱
+│   └── theme.py           앱 색·글꼴·위험 눈금 막대 (화면 꾸미기만)
 ├── run/                 ← 한 번에 돌리는 셸 스크립트
 │   ├── run_all_setup.sh   처음 설치 후 1~5단계 전부
 │   ├── run_daily.sh       매일: 수집 → 합치기 → 점수
 │   ├── cron_hourly.sh     매시간 예약용 / cron_fire.sh  산불예보 예약용
 │   └── install_cron.sh    맥 자동 예약 등록·해제
+├── docs/           ← 발표 PPT, 코드 구조 공부용 워드, 가중치 근거 보고서
 ├── notebooks/           ← 01_결과표_구경하기.ipynb (pandas로 결과 열어 보기)
 ├── archive/             ← 지금은 안 쓰는 옛 코드 (공지·블로그 크롤링, v2 전처리 등)
 ├── data/
