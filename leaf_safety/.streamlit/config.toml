@@ -1,7 +1,0 @@
-# 앱 기본 색 (자세한 꾸미기는 src/theme.py)
-[theme]
-base = "light"
-primaryColor = "#B9781F"
-backgroundColor = "#EEF2EE"
-secondaryBackgroundColor = "#E2E8E1"
-textColor = "#1E2B24"
